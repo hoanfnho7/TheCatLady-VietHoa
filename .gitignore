@@ -1,0 +1,28 @@
+# Secrets & local configs
+.env
+.env.*
+*.jks
+*.keystore
+*.p12
+*.p8
+*.pem
+*.key
+keystore.properties
+local.properties
+
+# Python & PyInstaller build artifacts
+__pycache__/
+*.py[cod]
+build/
+dist/
+*.spec
+
+# Never commit copyrighted game assets or runtime backups
+*.exe
+*.spr
+*.crm
+*.vox
+*.ogv
+sprindex.dat
+_viethoa_backup/
+_vi_fonts_disabled/
