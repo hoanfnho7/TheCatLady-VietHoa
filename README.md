@@ -1,6 +1,6 @@
-# The Cat Lady — Bản Việt Hóa (v1.1.0)
+# The Cat Lady — Bản Việt Hóa (v1.2.0)
 
-[![Release v1.1.0](https://img.shields.io/github/v/release/hoanfnho7/TheCatLady-VietHoa?label=T%E1%BA%A3i%20b%E1%BA%A3n%20m%E1%BB%9Bi%20nh%E1%BA%A5t&color=crimson)](https://github.com/hoanfnho7/TheCatLady-VietHoa/releases/latest)
+[![Release v1.2.0](https://img.shields.io/github/v/release/hoanfnho7/TheCatLady-VietHoa?label=T%E1%BA%A3i%20b%E1%BA%A3n%20m%E1%BB%9Bi%20nh%E1%BA%A5t&color=crimson)](https://github.com/hoanfnho7/TheCatLady-VietHoa/releases/latest)
 
 Bản Việt hóa hoàn chỉnh (text + font + đồ họa + menu trong game) cho tựa game kinh dị tâm lý **The Cat Lady** (Harvester Games / AGS 3.4.1), hỗ trợ cả **Steam** và **GOG**.
 
@@ -8,7 +8,8 @@ Bản Việt hóa hoàn chỉnh (text + font + đồ họa + menu trong game) ch
 
 ## Tính năng chính
 
-- **Dịch trọn vẹn 7.034 dòng:** Toàn bộ hội thoại, độc thoại, mô tả vật phẩm, hành động tương tác, menu chính, tùy chọn và màn hình lưu/tải game.
+- **Dịch trọn vẹn 7.048 dòng:** Toàn bộ hội thoại, độc thoại, mô tả vật phẩm, hành động tương tác, menu chính, tùy chọn, màn hình lưu/tải game và các mẹo phím tắt v1.7.
+- **Chống crash khi `Alt+Tab` / `Win+Tab` (mới ở v1.2.0):** Tùy chọn tự động chuyển `driver=OGL` (OpenGL) thay cho `D3D9` nhằm khắc phục lỗi `IDirect3DSurface9::Present failed` trên Windows 10/11.
 - **Đổi ngôn ngữ ngay trong game (mới ở v1.1.0):** Thêm trực tiếp mục **`NGÔN NGỮ: TIẾNG VIỆT`** vào menu **Tùy chọn (`Options`)** bên trong game (thay vào slot `Portuguese`), giúp bật/tắt Tiếng Việt bất cứ lúc nào khi đang ở menu.
 - **14 font chữ Việt hóa đầy đủ dấu:** Tích hợp 134 ký tự tiếng Việt hoa/thường vào đủ 14 slot font (`Palatino Linotype`, `Linux Libertine`, `Noto Serif`, `Liberation Serif`), không ô vuông, không lỗi dấu.
 - **Việt hóa đồ họa (30 sprite + 4 màn chơi):**
@@ -20,7 +21,7 @@ Bản Việt hóa hoàn chỉnh (text + font + đồ họa + menu trong game) ch
 
 ## Tải về & Cài đặt (1-Click)
 
-1. Tải tệp **`TheCatLady_VietHoa_Setup.exe`** tại **[GitHub Releases (v1.1.0)](https://github.com/hoanfnho7/TheCatLady-VietHoa/releases/latest)**.
+1. Tải tệp **`TheCatLady_VietHoa_Setup.exe`** tại **[GitHub Releases (v1.2.0)](https://github.com/hoanfnho7/TheCatLady-VietHoa/releases/latest)**.
 2. Mở `TheCatLady_VietHoa_Setup.exe` — tool sẽ tự tìm thư mục game, hoặc bấm **Chọn thư mục...** trỏ vào thư mục chứa `TheCatLady.exe`.
 3. Giữ nguyên tùy chọn mặc định rồi bấm **Cài Việt Hóa** (chờ khoảng 10–15 giây để đóng gói đồ họa rời). Sau đó bấm **Chơi Game**!
 
@@ -41,6 +42,10 @@ Bản Việt hóa hoàn chỉnh (text + font + đồ họa + menu trong game) ch
 
 ## Lịch sử phiên bản
 
+- **v1.2.0:**
+  - Sửa lỗi mất chữ / sọc ngang trên sprite Việt hóa (`acsprset.spr`) bằng bộ nén RLE chuẩn từng dòng quét (scanline-bounded) của AGS.
+  - Bổ sung **14 chuỗi tiếng Anh còn sót** (màn hình Save/Load, mẹo F1-F8, Version 1.7, v.v.), nâng tổng số chuỗi dịch lên **7.048 dòng**.
+  - Thêm tùy chọn tự động chuyển `driver=OGL` chống lỗi crash `IDirect3DSurface9::Present failed` khi bấm `Alt+Tab` / `Win+Tab` trên Windows 10/11.
 - **v1.1.0:**
   - Thêm trực tiếp **`NGÔN NGỮ: TIẾNG VIỆT`** vào menu **Tùy chọn (`Options`)** bên trong game (qua file rời `game28.dta`, giữ nguyên `TheCatLady.exe`).
   - Nâng bản dịch lên **7.034 dòng** (bổ sung chuỗi hiển thị ngôn ngữ trong Options).

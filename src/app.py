@@ -13,7 +13,7 @@ from tkinter import filedialog, messagebox, scrolledtext, ttk
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import patcher_core as core
 
-APP_TITLE = "The Cat Lady - Việt Hóa Installer v1.1.0"
+APP_TITLE = "The Cat Lady - Việt Hóa Installer v1.2.0"
 
 try:
     ctypes.windll.shcore.SetProcessDpiAwareness(1)
@@ -34,6 +34,7 @@ class VietHoaApp:
         self.state_var = tk.StringVar(value="")
         self.inc_text_var = tk.BooleanVar(value=True)
         self.inc_gfx_var = tk.BooleanVar(value=True)
+        self.fix_alttab_var = tk.BooleanVar(value=True)
         self.lang_var = tk.StringVar(value="Tiếng Việt")
         self.lang_choices_map: dict[str, str] = {"Tiếng Việt": "Vietnamese", "English (Gốc)": ""}
 
@@ -59,7 +60,7 @@ class VietHoaApp:
         ).pack(anchor="w")
         ttk.Label(
             hdr,
-            text="7.034 dòng thoại & giao diện • 14 font tiếng Việt • 34 ảnh logo/biển báo • Có sẵn Tiếng Việt trong Tùy chọn game",
+            text="7.048 dòng thoại & giao diện • 14 font tiếng Việt • 34 ảnh logo/biển báo • Có sẵn Tiếng Việt trong Tùy chọn game",
             font=("Segoe UI", 9),
             foreground="#555555",
         ).pack(anchor="w", pady=(2, 0))
@@ -97,7 +98,12 @@ class VietHoaApp:
             opt_box,
             text="Việt hóa đồ họa (Logo, Cảnh báo 18+, Sơ đồ chung cư, Biển báo - tạo file rời ~824 MB)",
             variable=self.inc_gfx_var,
-        ).pack(anchor="w", pady=(4, 8))
+        ).pack(anchor="w", pady=(4, 2))
+        ttk.Checkbutton(
+            opt_box,
+            text="Sửa lỗi crash khi Alt+Tab / Win+Tab (chuyển đồ họa sang OpenGL)",
+            variable=self.fix_alttab_var,
+        ).pack(anchor="w", pady=(2, 8))
 
         btn_row = ttk.Frame(opt_box)
         btn_row.pack(fill="x")
@@ -246,8 +252,16 @@ class VietHoaApp:
     def _on_install(self) -> None:
         gdir = self.dir_var.get().strip()
         inc_gfx = self.inc_gfx_var.get()
-        self._log(f"Bắt đầu cài Việt hóa vào: {gdir} (đồ họa={'Có' if inc_gfx else 'Không'})")
-        self._run_worker(lambda cb: core.install_viethoa(gdir, include_graphics=inc_gfx, progress_cb=cb))
+        fix_tab = self.fix_alttab_var.get()
+        self._log(
+            f"Bắt đầu cài Việt hóa vào: {gdir} "
+            f"(đồ họa={'Có' if inc_gfx else 'Không'}, fix Win+Tab OGL={'Có' if fix_tab else 'Không'})"
+        )
+        self._run_worker(
+            lambda cb: core.install_viethoa(
+                gdir, include_graphics=inc_gfx, fix_alttab=fix_tab, progress_cb=cb
+            )
+        )
 
     def _on_uninstall(self) -> None:
         gdir = self.dir_var.get().strip()

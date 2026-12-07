@@ -146,60 +146,72 @@ def detect_game_dirs() -> list[str]:
     return found
 
 
-def _read_cfg_translation(cfg_path: str) -> str | None:
+def _read_cfg_key(cfg_path: str, section: str, key: str) -> str | None:
     if not os.path.isfile(cfg_path):
         return None
-    in_lang = False
+    sec_hdr = f"[{section.lower()}]"
+    key_low = key.lower()
+    in_sec = False
     with open(cfg_path, "r", encoding="utf-8", errors="replace") as f:
         for raw in f:
             line = raw.strip()
             if line.startswith("[") and line.endswith("]"):
-                in_lang = line.lower() == "[language]"
-            elif in_lang and "=" in line:
+                in_sec = line.lower() == sec_hdr
+            elif in_sec and "=" in line:
                 k, v = line.split("=", 1)
-                if k.strip().lower() == "translation":
+                if k.strip().lower() == key_low:
                     return v.strip()
     return ""
 
 
-def _write_cfg_translation(cfg_path: str, lang_name: str) -> None:
+def _read_cfg_translation(cfg_path: str) -> str | None:
+    return _read_cfg_key(cfg_path, "language", "translation")
+
+
+def _write_cfg_key(cfg_path: str, section: str, key: str, value: str) -> None:
     os.makedirs(os.path.dirname(cfg_path), exist_ok=True)
     if not os.path.isfile(cfg_path):
         with open(cfg_path, "w", encoding="utf-8") as f:
-            f.write(f"[language]\ntranslation={lang_name}\n")
+            f.write(f"[{section}]\n{key}={value}\n")
         return
 
     with open(cfg_path, "r", encoding="utf-8", errors="replace") as f:
         lines = f.read().splitlines()
 
+    sec_hdr = f"[{section.lower()}]"
+    key_low = key.lower()
     out: list[str] = []
-    in_lang = False
-    found_lang_sec = False
+    in_sec = False
+    found_sec = False
     wrote_key = False
     for line in lines:
         s = line.strip()
         if s.startswith("[") and s.endswith("]"):
-            if in_lang and not wrote_key:
-                out.append(f"translation={lang_name}")
+            if in_sec and not wrote_key:
+                out.append(f"{key}={value}")
                 wrote_key = True
-            in_lang = s.lower() == "[language]"
-            if in_lang:
-                found_lang_sec = True
+            in_sec = s.lower() == sec_hdr
+            if in_sec:
+                found_sec = True
             out.append(line)
-        elif in_lang and "=" in s and s.split("=", 1)[0].strip().lower() == "translation":
-            out.append(f"translation={lang_name}")
+        elif in_sec and "=" in s and s.split("=", 1)[0].strip().lower() == key_low:
+            out.append(f"{key}={value}")
             wrote_key = True
         else:
             out.append(line)
 
-    if not found_lang_sec:
-        out.append("[language]")
-        out.append(f"translation={lang_name}")
-    elif in_lang and not wrote_key:
-        out.append(f"translation={lang_name}")
+    if not found_sec:
+        out.append(f"[{section}]")
+        out.append(f"{key}={value}")
+    elif in_sec and not wrote_key:
+        out.append(f"{key}={value}")
 
     with open(cfg_path, "w", encoding="utf-8") as f:
         f.write("\n".join(out) + "\n")
+
+
+def _write_cfg_translation(cfg_path: str, lang_name: str) -> None:
+    _write_cfg_key(cfg_path, "language", "translation", lang_name)
 
 
 def _backup_cfgs(game_dir: str) -> None:
@@ -221,6 +233,13 @@ def set_translation_cfg(game_dir: str, lang_name: str) -> None:
     _backup_cfgs(game_dir)
     _write_cfg_translation(os.path.join(game_dir, "acsetup.cfg"), lang_name)
     _write_cfg_translation(get_user_cfg_path(), lang_name)
+
+
+def set_graphics_driver_cfg(game_dir: str, driver: str = "OGL") -> None:
+    """Update [graphics] driver= in both game and Saved Games acsetup.cfg."""
+    _backup_cfgs(game_dir)
+    _write_cfg_key(os.path.join(game_dir, "acsetup.cfg"), "graphics", "driver", driver)
+    _write_cfg_key(get_user_cfg_path(), "graphics", "driver", driver)
 
 
 def list_available_languages(game_dir: str) -> list[str]:
@@ -263,39 +282,66 @@ def get_install_status(game_dir: str) -> dict:
     }
 
 
-def _rle_encode(raw: bytes, coldep: int) -> bytes:
-    """AGS PackBits-style RLE encoder (max run 128)."""
+def _rle_encode(raw: bytes, coldep: int, w: int, h: int) -> bytes:
+    """AGS v6 scanline-bounded PackBits RLE encoder (max_rep=127, max_lit=127)."""
+    row_bytes = w * coldep
+    if len(raw) != row_bytes * h:
+        raise ValueError(f"Expected {row_bytes * h} bytes for {w}x{h}x{coldep}, got {len(raw)}")
     out = bytearray()
-    n = len(raw) // coldep
-    if n == 0:
-        return b""
-
-    def px_at(idx: int) -> bytes:
-        off = idx * coldep
-        return raw[off : off + coldep]
-
-    i = 0
-    while i < n:
-        p0 = px_at(i)
-        run = 1
-        while i + run < n and run < 128 and px_at(i + run) == p0:
-            run += 1
-        if run >= 2:
-            out.append((1 - run) & 0xFF)
-            out.extend(p0)
-            i += run
-        else:
-            lit_start = i
-            lit_count = 1
-            i += 1
-            while i < n and lit_count < 128:
-                if i + 1 < n and px_at(i) == px_at(i + 1):
-                    break
-                lit_count += 1
+    for y in range(h):
+        row = raw[y * row_bytes : (y + 1) * row_bytes]
+        i = 0
+        while i < w:
+            p0 = row[i * coldep : (i + 1) * coldep]
+            run = 1
+            while i + run < w and run < 127 and row[(i + run) * coldep : (i + run + 1) * coldep] == p0:
+                run += 1
+            if run >= 2:
+                out.append((1 - run) & 0xFF)
+                out.extend(p0)
+                i += run
+            else:
+                lit_start = i
+                lit_count = 1
                 i += 1
-            out.append(lit_count - 1)
-            out.extend(raw[lit_start * coldep : (lit_start + lit_count) * coldep])
+                while i < w and lit_count < 127:
+                    cur = row[i * coldep : (i + 1) * coldep]
+                    nxt = row[(i + 1) * coldep : (i + 2) * coldep] if i + 1 < w else None
+                    if cur == nxt:
+                        break
+                    lit_count += 1
+                    i += 1
+                out.append(lit_count - 1)
+                out.extend(row[lit_start * coldep : (lit_start + lit_count) * coldep])
     return bytes(out)
+
+
+def _verify_rle_scanlines(comp: bytes, coldep: int, w: int, h: int) -> None:
+    """Assert RLE stream never crosses a scanline boundary and keeps c in [-126, 126]."""
+    pos = 0
+    x = 0
+    y = 0
+    n = len(comp)
+    while pos < n:
+        c = comp[pos]
+        pos += 1
+        if c >= 128:
+            c -= 256
+        if c == -128:
+            continue
+        assert -126 <= c <= 126, f"Out-of-range RLE byte c={c}"
+        if c >= 0:
+            cnt = c + 1
+            pos += cnt * coldep
+        else:
+            cnt = 1 - c
+            pos += coldep
+        assert x + cnt <= w, f"RLE crossed scanline at y={y}, x={x}, cnt={cnt}, w={w}"
+        x += cnt
+        if x == w:
+            x = 0
+            y += 1
+    assert pos == n and x == 0 and y == h, f"Scanline verification failed: {pos}/{n}, y={y}/{h}"
 
 
 def _image_to_sprite_raw(img: Image.Image, target_coldep: int) -> bytes:
@@ -476,7 +522,7 @@ def _patch_sprites_from_exe(
                         )
                     target_cd = coldep if coldep in (2, 4) else 4
                     raw = _image_to_sprite_raw(img, target_cd)
-                    comp = _rle_encode(raw, target_cd)
+                    comp = _rle_encode(raw, target_cd, w, h)
                     fout.write(struct.pack("<hhhi", target_cd, w, h, len(comp)))
                     fout.write(comp)
                     new_widths[i] = w
@@ -626,6 +672,7 @@ def _deploy_fonts(game_dir: str) -> None:
 def install_viethoa(
     game_dir: str,
     include_graphics: bool = True,
+    fix_alttab: bool = True,
     progress_cb: ProgressCB | None = None,
 ) -> str:
     """Install Vietnamese translation, fonts, and optional graphics into game_dir."""
@@ -672,13 +719,15 @@ def install_viethoa(
     if progress_cb:
         progress_cb(96, "Đang kích hoạt ngôn ngữ Tiếng Việt trong cấu hình...")
     set_translation_cfg(game_dir, "Vietnamese")
+    if fix_alttab:
+        set_graphics_driver_cfg(game_dir, "OGL")
 
     if progress_cb:
         progress_cb(100, "Hoàn tất cài đặt Việt hóa!")
 
     if include_graphics:
-        return f"Đã cài xong: 7.033 dòng thoại + 14 font + {spr_cnt} sprite & {rm_cnt} màn chơi."
-    return "Đã cài xong: 7.033 dòng thoại + 14 font tiếng Việt (không kèm đồ họa)."
+        return f"Đã cài xong: 7.048 dòng thoại + 14 font + {spr_cnt} sprite & {rm_cnt} màn chơi."
+    return "Đã cài xong: 7.048 dòng thoại + 14 font tiếng Việt (không kèm đồ họa)."
 
 
 def switch_language(game_dir: str, lang_name: str) -> str:
@@ -779,11 +828,11 @@ def _self_test() -> None:
     with tempfile.TemporaryDirectory(dir=get_base_dir()) as tmp:
         _USER_CFG_PATH_OVERRIDE = os.path.join(tmp, "saved_acsetup.cfg")
         with open(os.path.join(tmp, "acsetup.cfg"), "w", encoding="utf-8") as f:
-            f.write("[graphics]\nwindowed=0\n[language]\ntranslation=\n")
+            f.write("[graphics]\ndriver=D3D9\nwindowed=0\n[language]\ntranslation=\n")
         # Create hardlink to TheCatLady.exe on same NTFS drive (0 bytes copied!)
         os.link(os.path.join(real_dir, "TheCatLady.exe"), os.path.join(tmp, "TheCatLady.exe"))
 
-        res1 = install_viethoa(tmp, include_graphics=False)
+        res1 = install_viethoa(tmp, include_graphics=False, fix_alttab=True)
         assert os.path.isfile(os.path.join(tmp, "Vietnamese.tra"))
         assert os.path.isfile(os.path.join(tmp, "agsfnt13.ttf"))
         g28_path = os.path.join(tmp, "game28.dta")
@@ -793,6 +842,8 @@ def _self_test() -> None:
         assert len(gd) == entries["game28.dta"][1]
         assert b"Vietnamese\x00" in gd and b"LANGUAGE: VIETNAMESE\x00" in gd
         assert _read_cfg_translation(_USER_CFG_PATH_OVERRIDE) == "Vietnamese"
+        assert _read_cfg_key(_USER_CFG_PATH_OVERRIDE, "graphics", "driver") == "OGL"
+        assert _read_cfg_key(os.path.join(tmp, "acsetup.cfg"), "graphics", "driver") == "OGL"
 
         switch_language(tmp, "")
         assert not os.path.isfile(os.path.join(tmp, "agsfnt0.ttf"))
@@ -808,6 +859,7 @@ def _self_test() -> None:
         assert not os.path.isfile(os.path.join(tmp, "game28.dta"))
         assert not os.path.isfile(os.path.join(tmp, "agsfnt0.ttf"))
         assert _read_cfg_translation(os.path.join(tmp, "acsetup.cfg")) == ""
+        assert _read_cfg_key(os.path.join(tmp, "acsetup.cfg"), "graphics", "driver") == "D3D9"
 
         # Verify sprite & room payload PNG dimensions match CLIB
         sidx_off, sidx_size = entries["sprindex.dat"]
@@ -825,6 +877,12 @@ def _self_test() -> None:
                 im = Image.open(os.path.join(gdir, fn))
                 assert im.size == (widths[sid], heights[sid]), f"Size mismatch on #{sid}"
                 spr_checked += 1
+
+        # Verify scanline-bounded RLE encoding on sprite #2517
+        test_im = Image.open(os.path.join(gdir, "spr_2517.png"))
+        raw_2517 = _image_to_sprite_raw(test_im, 4)
+        comp_2517 = _rle_encode(raw_2517, 4, test_im.size[0], test_im.size[1])
+        _verify_rle_scanlines(comp_2517, 4, test_im.size[0], test_im.size[1])
 
         # Also test LZSS round-trip via _patch_rooms_from_exe into tmp
         rm_cnt = _patch_rooms_from_exe(

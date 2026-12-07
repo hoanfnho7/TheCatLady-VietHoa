@@ -35358,5 +35358,75 @@
     "id": 7071,
     "en": "LANGUAGE: VIETNAMESE",
     "vi": "NGÔN NGỮ: TIẾNG VIỆT"
+  },
+  {
+    "id": 7072,
+    "en": "Tips: [Use F1-F4 keys to Quicksave. F5-F8 to Quickload.[Use the Load menu and press Delete to remove a save slot",
+    "vi": "Mẹo: [Dùng phím F1-F4 để Lưu nhanh, F5-F8 để Tải nhanh.[Vào mục Tải game và nhấn Delete để xóa một ô lưu"
+  },
+  {
+    "id": 7073,
+    "en": "Version 1.7",
+    "vi": "Phiên bản 1.7"
+  },
+  {
+    "id": 7074,
+    "en": "Auto",
+    "vi": "Tự động"
+  },
+  {
+    "id": 7075,
+    "en": "Max save slots reached![Use LOAD menu and DELETE button to clear slots",
+    "vi": "Đã đầy ô lưu![Vào mục TẢI GAME và nhấn DELETE để xóa bớt ô lưu"
+  },
+  {
+    "id": 7076,
+    "en": "Are you sure you want to delete this slot? Y/N",
+    "vi": "Bạn có chắc muốn xóa ô lưu này không? Y/N"
+  },
+  {
+    "id": 7077,
+    "en": "Delete is only available when there is more than 1 save slot in the list.",
+    "vi": "Chỉ có thể xóa khi danh sách có nhiều hơn 1 ô lưu."
+  },
+  {
+    "id": 7078,
+    "en": "Slot 1",
+    "vi": "Ô lưu 1"
+  },
+  {
+    "id": 7079,
+    "en": "Slot 2",
+    "vi": "Ô lưu 2"
+  },
+  {
+    "id": 7080,
+    "en": "Slot 3",
+    "vi": "Ô lưu 3"
+  },
+  {
+    "id": 7081,
+    "en": "Slot 4",
+    "vi": "Ô lưu 4"
+  },
+  {
+    "id": 7082,
+    "en": "j&1213 You know, the ones you got from your dad and used to break into this place?",
+    "vi": "Cô biết đấy, mấy thứ cô lấy từ bố mình rồi dùng để đột nhập vào đây?"
+  },
+  {
+    "id": 7083,
+    "en": "@&9 There's chaos spreading all through the city.",
+    "vi": "Hỗn loạn đang lan rộng khắp thành phố."
+  },
+  {
+    "id": 7084,
+    "en": "ÿÿ&95 I'm really not in the mood for your nagging, okay?",
+    "vi": "Tôi thật sự không có tâm trạng nghe bà cằn nhằn đâu, được chứ?"
+  },
+  {
+    "id": 7085,
+    "en": "Wa&1621 As in a dream, he went to the kitchen to get a drink...",
+    "vi": "Như trong một giấc mơ, anh ta đi vào bếp lấy nước uống..."
   }
 ]
