@@ -13,7 +13,7 @@ from tkinter import filedialog, messagebox, scrolledtext, ttk
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import patcher_core as core
 
-APP_TITLE = "The Cat Lady - Việt Hóa Installer v1.0.0"
+APP_TITLE = "The Cat Lady - Việt Hóa Installer v1.1.0"
 
 try:
     ctypes.windll.shcore.SetProcessDpiAwareness(1)
@@ -59,7 +59,7 @@ class VietHoaApp:
         ).pack(anchor="w")
         ttk.Label(
             hdr,
-            text="7.033 dòng thoại & giao diện • 14 font tiếng Việt • 34 ảnh logo/biển báo • Giữ nguyên file gốc chống crash",
+            text="7.034 dòng thoại & giao diện • 14 font tiếng Việt • 34 ảnh logo/biển báo • Có sẵn Tiếng Việt trong Tùy chọn game",
             font=("Segoe UI", 9),
             foreground="#555555",
         ).pack(anchor="w", pady=(2, 0))
@@ -169,8 +169,9 @@ class VietHoaApp:
         parts = [
             f"Text: {'Đã cài' if st['has_tra'] else 'Chưa cài'}",
             f"Font: {'Đã bật' if st['has_fonts'] else ('Đang tạm tắt' if st['has_disabled_fonts'] else 'Gốc')}",
+            f"Menu trong game: {'Có Tiếng Việt' if st['has_ingame_menu'] else 'Gốc'}",
             f"Đồ họa: {'Đã cài' if st['has_graphics'] else 'Gốc'}",
-            f"Ngôn ngữ hiện tại: {st['active_lang'] or 'English (Gốc)'}",
+            f"Ngôn ngữ: {st['active_lang'] or 'English (Gốc)'}",
         ]
         self.state_var.set(" | ".join(parts))
 
@@ -191,7 +192,10 @@ class VietHoaApp:
         if cur_label in self.lang_choices_map:
             self.lang_var.set(cur_label)
 
-        self._set_action_states(valid=True, has_any=(st["has_tra"] or st["has_fonts"] or st["has_graphics"]))
+        self._set_action_states(
+            valid=True,
+            has_any=(st["has_tra"] or st["has_fonts"] or st["has_graphics"] or st["has_ingame_menu"]),
+        )
 
     def _set_action_states(self, valid: bool, has_any: bool = False) -> None:
         if self.busy:

@@ -248,6 +248,7 @@ def get_install_status(game_dir: str) -> dict:
         os.path.isfile(os.path.join(game_dir, "acsprset.spr"))
         and os.path.isfile(os.path.join(game_dir, "sprindex.dat"))
     )
+    has_ingame_menu = os.path.isfile(os.path.join(game_dir, "game28.dta"))
     user_lang = _read_cfg_translation(get_user_cfg_path())
     game_lang = _read_cfg_translation(os.path.join(game_dir, "acsetup.cfg"))
     active_lang = user_lang if user_lang is not None else (game_lang or "")
@@ -256,6 +257,7 @@ def get_install_status(game_dir: str) -> dict:
         "has_fonts": has_fonts,
         "has_disabled_fonts": has_disabled_fonts,
         "has_graphics": has_graphics,
+        "has_ingame_menu": has_ingame_menu,
         "active_lang": active_lang,
         "languages": list_available_languages(game_dir),
     }
@@ -565,6 +567,49 @@ def _patch_rooms_from_exe(
     return patched
 
 
+def _patch_game28_from_exe(
+    exe_path: str,
+    clib_off: int,
+    entries: dict[str, tuple[int, int]],
+    out_dir: str,
+) -> bool:
+    """Create loose game28.dta replacing Portuguese slot with Vietnamese (0-byte size delta)."""
+    if "game28.dta" not in entries:
+        raise ValueError("Không tìm thấy game28.dta trong TheCatLady.exe.")
+    go, gs = entries["game28.dta"]
+    with open(exe_path, "rb") as f:
+        f.seek(clib_off + go)
+        data = f.read(gs)
+
+    old_lang = b"Portuguese\x00"
+    new_lang = b"Vietnamese\x00"
+    old_btn = b"LANGUAGE: PORTUGU\xcaS\x00"
+    new_btn = b"LANGUAGE: VIETNAMESE\x00"
+
+    if data.count(old_lang) != 1:
+        raise ValueError(f"Unexpected count for Portuguese\\0 in game28.dta: {data.count(old_lang)}")
+    if data.count(old_btn) != 1:
+        raise ValueError(f"Unexpected count for LANGUAGE: PORTUGUÊS\\0 in game28.dta: {data.count(old_btn)}")
+
+    btn_pos = data.index(old_btn)
+    # GUI button text field is 50 bytes null-padded; verify padding covers new_btn (21 bytes)
+    if data[btn_pos : btn_pos + len(new_btn)] != old_btn + b"\x00" * (len(new_btn) - len(old_btn)):
+        raise ValueError("Không đủ vùng đệm null sau LANGUAGE: PORTUGUÊS trong game28.dta.")
+
+    patched = bytearray(data)
+    lang_pos = data.index(old_lang)
+    patched[lang_pos : lang_pos + len(new_lang)] = new_lang
+    patched[btn_pos : btn_pos + len(new_btn)] = new_btn
+    assert len(patched) == len(data)
+
+    tmp_p = os.path.join(out_dir, "game28.dta.tmp")
+    dst_p = os.path.join(out_dir, "game28.dta")
+    with open(tmp_p, "wb") as fout:
+        fout.write(patched)
+    os.replace(tmp_p, dst_p)
+    return True
+
+
 def _deploy_fonts(game_dir: str) -> None:
     payload_fonts = os.path.join(get_payload_dir(), "fonts")
     with open(os.path.join(payload_fonts, "font_map.json"), "r", encoding="utf-8-sig") as f:
@@ -604,11 +649,16 @@ def install_viethoa(
         progress_cb(15, "Đang cài đặt 14 font tiếng Việt...")
     _deploy_fonts(game_dir)
 
+    exe_path = os.path.join(game_dir, "TheCatLady.exe")
+    clib_off, entries = read_clib_table(exe_path)
+
+    if progress_cb:
+        progress_cb(18, "Đang thêm Tiếng Việt vào menu Tùy chọn trong game (game28.dta)...")
+    _patch_game28_from_exe(exe_path, clib_off, entries, game_dir)
+
     spr_cnt = 0
     rm_cnt = 0
     if include_graphics:
-        exe_path = os.path.join(game_dir, "TheCatLady.exe")
-        clib_off, entries = read_clib_table(exe_path)
         gdir = os.path.join(payload, "graphics")
         spr_cnt = _patch_sprites_from_exe(exe_path, clib_off, entries, gdir, game_dir, progress_cb)
         rm_cnt = _patch_rooms_from_exe(exe_path, clib_off, entries, gdir, game_dir, progress_cb)
@@ -672,7 +722,7 @@ def uninstall_viethoa(game_dir: str, progress_cb: ProgressCB | None = None) -> s
         raise ValueError("Thư mục game không tồn tại.")
 
     targets = (
-        ["Vietnamese.tra", "acsprset.spr", "sprindex.dat"]
+        ["Vietnamese.tra", "game28.dta", "acsprset.spr", "sprindex.dat"]
         + [f"agsfnt{i}.ttf" for i in range(14)]
         + list(ROOM_TARGETS)
     )
@@ -736,6 +786,12 @@ def _self_test() -> None:
         res1 = install_viethoa(tmp, include_graphics=False)
         assert os.path.isfile(os.path.join(tmp, "Vietnamese.tra"))
         assert os.path.isfile(os.path.join(tmp, "agsfnt13.ttf"))
+        g28_path = os.path.join(tmp, "game28.dta")
+        assert os.path.isfile(g28_path)
+        with open(g28_path, "rb") as gf:
+            gd = gf.read()
+        assert len(gd) == entries["game28.dta"][1]
+        assert b"Vietnamese\x00" in gd and b"LANGUAGE: VIETNAMESE\x00" in gd
         assert _read_cfg_translation(_USER_CFG_PATH_OVERRIDE) == "Vietnamese"
 
         switch_language(tmp, "")
@@ -749,6 +805,7 @@ def _self_test() -> None:
 
         res2 = uninstall_viethoa(tmp)
         assert not os.path.isfile(os.path.join(tmp, "Vietnamese.tra"))
+        assert not os.path.isfile(os.path.join(tmp, "game28.dta"))
         assert not os.path.isfile(os.path.join(tmp, "agsfnt0.ttf"))
         assert _read_cfg_translation(os.path.join(tmp, "acsetup.cfg")) == ""
 
